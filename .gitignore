@@ -1,0 +1,5 @@
+*.tar.gz
+gnoroot/
+key/
+bin/
+tools/
