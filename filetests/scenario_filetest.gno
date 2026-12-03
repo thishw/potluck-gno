@@ -7,7 +7,7 @@ import (
 	"chain/banker"
 	"testing"
 
-	"gno.land/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck"
+	"gno.land/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck"
 )
 
 var (
@@ -17,7 +17,7 @@ var (
 	dave  = chain.PackageAddress("test/dave")
 )
 
-const potPath = "gno.land/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck"
+const potPath = "gno.land/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck"
 
 func check(cond bool, msg string) {
 	if !cond {
@@ -54,7 +54,7 @@ func main(cur realm) {
 	// 1. alice opens a 2 GNOT circle with bob and carol
 	testing.SetOriginCaller(alice)
 	testing.SetOriginSend(chain.Coins{})
-	id := potluck.Create(cross(cur), "Friday circle", 2_000_000, []address{alice, bob, carol})
+	id := potluck.Create(cross(cur), "Friday circle", 2_000_000, alice, bob, carol)
 	check(id == 1, "first pot is id 1")
 	page := potluck.Render("pot/1")
 	check(has(page, "Friday circle"), "pot page names the pot")
