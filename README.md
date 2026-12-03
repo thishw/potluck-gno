@@ -1,7 +1,7 @@
 # Potluck — a rotating savings circle for Gno.land
 
-**Live on the Onyx testnet:** `<DEPLOY_URL>`
-**Demo video:** `<VIDEO_URL>`
+**Live on the Onyx testnet:** https://onyx.testnets.gno.land/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck
+**Demo video:** https://youtu.be/yLXVjAaeTdg
 
 Potluck puts a *gye* (계, a Korean rotating savings circle — also called ROSCA, *susu*, *tanda*, *chit fund*) on chain. A small group of people who already trust each other fix a contribution and take turns collecting the whole round. Today that usually means one member holds everyone's money in a bank account and keeps the ledger in a notebook. Potluck removes the treasurer while keeping the circle.
 
@@ -47,14 +47,14 @@ Two misses drop a seat (`Out`): it stops paying and stops receiving. A dropped m
 # create a 2 GNOT circle with two friends (the caller must be in the list)
 gnokey maketx call -pkgpath gno.land/r/<addr>/potluck -func Create \
   -args "Friday circle" -args "2000000" -args "g1you..." -args "g1friend..." \
-  -gas-fee 1000000ugnot -gas-wanted 5000000 <key>
+  -gas-fee 1000000ugnot -gas-wanted 20000000 <key>
 
 # accept the seat (the pot starts on the last join)
 gnokey maketx call -pkgpath gno.land/r/<addr>/potluck -func Join -args 1 <key>
 
 # pay this round — the coins are the contribution
 gnokey maketx call -pkgpath gno.land/r/<addr>/potluck -func Pay -args 1 \
-  -send 2000000ugnot -gas-fee 1000000ugnot -gas-wanted 3000000 <key>
+  -send 2000000ugnot -gas-fee 1000000ugnot -gas-wanted 20000000 <key>
 
 # read the pot without a wallet
 gnokey query vm/qrender -data "gno.land/r/<addr>/potluck:pot/1" \

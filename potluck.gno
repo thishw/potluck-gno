@@ -69,7 +69,11 @@ var (
 // Create opens a pot and seats the caller together with the invited members.
 // The caller counts as joined; the pot starts by itself once every invited
 // member has called Join.
-func Create(cur realm, name string, amount int64, members []address) uint64 {
+//
+// Members are variadic so that a plain `maketx call` can seat them: the chain
+// converts each call argument into one value of the parameter's type, and a
+// []address cannot be expressed as a single argument.
+func Create(cur realm, name string, amount int64, members ...address) uint64 {
 	runtime.AssertOriginCall()
 
 	caller := cur.Previous().Address()
@@ -367,11 +371,11 @@ func Render(path string) string {
 	case strings.HasPrefix(path, "pot/"):
 		id, err := strconv.ParseUint(strings.TrimPrefix(path, "pot/"), 10, 64)
 		if err != nil || id == 0 || int(id) > len(pots) {
-			return "# Pot not found\n\n[Back to all pots](/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck)\n"
+			return "# Pot not found\n\n[Back to all pots](/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck)\n"
 		}
 		return renderPot(pots[int(id)-1])
 	}
-	return "# Not found\n\n[Back to all pots](/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck)"
+	return "# Not found\n\n[Back to all pots](/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck)"
 }
 
 func renderHome() string {
@@ -391,7 +395,7 @@ func renderHome() string {
 		b.WriteString("| --- | --- | --- | --- | --- | --- | --- |\n")
 		for _, p := range pots {
 			b.WriteString("| " + strconv.FormatUint(p.ID, 10))
-			b.WriteString(" | [" + p.Name + "](/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck:pot/" + strconv.FormatUint(p.ID, 10) + ")")
+			b.WriteString(" | [" + p.Name + "](/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck:pot/" + strconv.FormatUint(p.ID, 10) + ")")
 			b.WriteString(" | " + p.Status)
 			b.WriteString(" | " + roundLabel(p))
 			b.WriteString(" | " + gnot(p.Amount))
@@ -403,11 +407,11 @@ func renderHome() string {
 	}
 
 	b.WriteString("## Start a new pot\n\n")
-	b.WriteString("```\ngnokey maketx call --pkgpath \"gno.land/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck\" \\\n")
+	b.WriteString("```\ngnokey maketx call --pkgpath \"gno.land/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck\" \\\n")
 	b.WriteString("  --func \"Create\" --args \"Friday circle\" --args \"1000000\" \\\n")
 	b.WriteString("  --args \"g1you...\" --args \"g1friend...\" ... \n```\n\n")
 	b.WriteString("Then each invited member calls `Join` with the pot id. The pot starts by itself when the last seat is filled. ")
-	b.WriteString("[How it works](/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck:help)\n")
+	b.WriteString("[How it works](/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck:help)\n")
 
 	return b.String()
 }
@@ -422,9 +426,9 @@ func renderHelp() string {
 	b.WriteString("4. **CloseRound(id)** — the creator can end a round that will not be fully paid. The receiver still gets what was collected, and every member who did not pay takes a miss.\n\n")
 	b.WriteString("Two misses drop a seat: it stops paying and stops receiving. Nobody can be added to a pot after it starts.\n\n")
 	b.WriteString("## Commands\n\n")
-	b.WriteString("```\n# pay one round\ngnokey maketx call -pkgpath gno.land/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck \\\n")
+	b.WriteString("```\n# pay one round\ngnokey maketx call -pkgpath gno.land/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck \\\n")
 	b.WriteString("  -func Pay -args 1 -send 1000000ugnot -gas-fee 1000000ugnot -gas-wanted 2000000 <key>\n\n")
-	b.WriteString("# check a pot\ngnokey query vm/qrender -data \"gno.land/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck:pot/1\"\n```\n\n")
+	b.WriteString("# check a pot\ngnokey query vm/qrender -data \"gno.land/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck:pot/1\"\n```\n\n")
 	b.WriteString("## Why the realm cannot run away with the pot\n\n")
 	b.WriteString("Coins move only in `settle`, only to the member returned by the rotation, and only for the amount that was paid in that round. ")
 	b.WriteString("There is no withdraw, no fee and no admin key.\n")
@@ -450,7 +454,11 @@ func renderPot(p *Pot) string {
 	b.WriteString("| Each pays | " + gnot(p.Amount) + " per round |\n")
 	b.WriteString("| Seats | " + strconv.Itoa(len(p.Members)) + " |\n")
 	b.WriteString("| Round | " + roundLabel(p) + " |\n")
-	b.WriteString("| Collected this round | " + gnot(int64(paidCount(p, p.Round))*p.Amount) + " of " + gnot(int64(requiredPayers(p))*p.Amount) + " |\n")
+	if p.Status == statusDone {
+		b.WriteString("| Collected this round | — (finished) |\n")
+	} else {
+		b.WriteString("| Collected this round | " + gnot(int64(paidCount(p, p.Round))*p.Amount) + " of " + gnot(int64(requiredPayers(p))*p.Amount) + " |\n")
+	}
 	b.WriteString("| Realm balance | " + gnot(balanceOf()) + " |\n\n")
 
 	b.WriteString("## Members\n\n")
@@ -475,9 +483,9 @@ func renderPot(p *Pot) string {
 
 	if p.Status == statusActive {
 		b.WriteString("## Pay this round\n\n")
-		b.WriteString("```\ngnokey maketx call -pkgpath gno.land/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck \\\n")
+		b.WriteString("```\ngnokey maketx call -pkgpath gno.land/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck \\\n")
 		b.WriteString("  -func Pay -args " + strconv.FormatUint(p.ID, 10) + " -send " + strconv.FormatInt(p.Amount, 10) + "ugnot \\\n")
-		b.WriteString("  -gas-fee 1000000ugnot -gas-wanted 2000000 <your-key>\n```\n\n")
+		b.WriteString("  -gas-fee 1000000ugnot -gas-wanted 20000000 <your-key>\n```\n\n")
 		b.WriteString("If the round cannot be fully paid, the creator can end it with `CloseRound`.\n\n")
 	}
 
@@ -489,13 +497,17 @@ func renderPot(p *Pot) string {
 		b.WriteString("\n")
 	}
 
-	b.WriteString("[All pots](/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck)\n")
+	b.WriteString("[All pots](/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck)\n")
 	return b.String()
 }
 
 func roundLabel(p *Pot) string {
 	if p.Status == statusOpen {
 		return "not started"
+	}
+	if p.Status == statusDone {
+		// The counter has advanced past the last round; show the rounds played.
+		return strconv.Itoa(len(p.Order)) + "/" + strconv.Itoa(len(p.Order))
 	}
 	return strconv.Itoa(p.Round) + "/" + strconv.Itoa(len(p.Order))
 }
@@ -544,5 +556,5 @@ func gnot(amount int64) string {
 
 // balanceOf is what the realm currently holds (read-only banker, no authority).
 func balanceOf() int64 {
-	return banker.NewReadonlyBanker().GetCoin(chain.PackageAddress("gno.land/r/g1ekr6wszk3y7e8hwm0020q5jgtczcttlq94ntux/potluck"), denom)
+	return banker.NewReadonlyBanker().GetCoin(chain.PackageAddress("gno.land/r/g1edtfn9ycj7h2du6mzwxen7w322fc3zwy2an8pm/potluck"), denom)
 }
